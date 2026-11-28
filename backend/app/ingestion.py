@@ -16,9 +16,13 @@ class EvidenceIngestor:
         """Parse various timestamp formats."""
         if isinstance(ts_value, datetime):
             return ts_value
-        if isinstance(ts_value, (int, float)):
-            # Assume Unix timestamp
-            return datetime.fromtimestamp(ts_value)
+        if isinstance(ts_value, (int, float)) and not isinstance(ts_value, bool):
+            # Unix timestamp in seconds, or milliseconds when implausibly large
+            seconds = ts_value / 1000 if abs(ts_value) >= 1e11 else ts_value
+            try:
+                return datetime.fromtimestamp(seconds)
+            except (ValueError, OverflowError, OSError):
+                return datetime.utcnow()
         try:
             return date_parser.parse(str(ts_value))
         except (ValueError, OverflowError, TypeError):

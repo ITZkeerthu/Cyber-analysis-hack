@@ -82,3 +82,14 @@ def test_ingest_csv_and_case_filtering(db):
     assert len(ing.get_evidence_by_case("case-a")) == 2
     assert len(ing.get_evidence_by_case("case-b")) == 1
     assert ing.get_evidence_by_case("missing") == []
+
+
+def test_parse_timestamp_epoch_milliseconds_match_seconds(db):
+    ing = EvidenceIngestor(db)
+    assert ing.parse_timestamp(1767614400000) == ing.parse_timestamp(1767614400)
+
+
+def test_parse_timestamp_out_of_range_numbers_do_not_raise(db):
+    ing = EvidenceIngestor(db)
+    assert isinstance(ing.parse_timestamp(1e30), datetime)
+    assert isinstance(ing.parse_timestamp(float("inf")), datetime)
