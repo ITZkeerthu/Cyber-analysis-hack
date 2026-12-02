@@ -126,7 +126,10 @@ async def upload_evidence(
     
     # Read file content
     content = await file.read()
-    content_str = content.decode('utf-8')
+    try:
+        content_str = content.decode('utf-8')
+    except UnicodeDecodeError:
+        raise HTTPException(status_code=400, detail="File must be UTF-8 encoded JSON or CSV")
     
     # Determine format and ingest
     ingestor = EvidenceIngestor(db)
@@ -140,7 +143,7 @@ async def upload_evidence(
             # Try JSON first, then CSV
             try:
                 evidence = ingestor.ingest_json(case_id, content_str)
-            except:
+            except Exception:
                 evidence = ingestor.ingest_csv(case_id, content_str)
         
         return {
@@ -324,7 +327,7 @@ async def get_report(case_id: str, db: Session = Depends(get_db)) -> dict:
     try:
         report_data = json.loads(report.generated_report)
         return report_data
-    except:
+    except (TypeError, ValueError):
         return {
             "summary": report.summary,
             "timeline": report.timeline,
