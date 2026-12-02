@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String, Float, DateTime, Text, ForeignKey, JSON, LargeBinary
 from sqlalchemy.orm import relationship
-from datetime import datetime
 from .database import Base
+from .timeutil import utc_now
 
 class Evidence(Base):
     __tablename__ = "evidence"
@@ -15,7 +15,7 @@ class Evidence(Base):
     file_path = Column(String)
     action = Column(String, index=True)
     raw_data = Column(JSON)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
     
     entities = relationship("Entity", back_populates="evidence")
 
@@ -38,8 +38,8 @@ class Case(Base):
     title = Column(String)
     description = Column(Text)
     status = Column(String, default="open")
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now)
     fci_score = Column(Float)
     risk_level = Column(String)
 
@@ -50,7 +50,7 @@ class CaseGraph(Base):
     case_id = Column(String, ForeignKey("cases.case_id"))
     graph_data = Column(JSON)  # Serialized graph
     feature_vector = Column(JSON)  # For similarity comparison
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
 class Report(Base):
     __tablename__ = "reports"
@@ -64,4 +64,4 @@ class Report(Base):
     confidence_score = Column(Float)
     matched_case_comment = Column(String)
     generated_report = Column(Text)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)

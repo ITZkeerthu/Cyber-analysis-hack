@@ -9,6 +9,7 @@ from .rag_engine import RAGEngine
 from .llm_engine import LLMEngine
 from .fci_engine import FCIEngine
 from .models import Case, Report
+from .timeutil import utc_now
 import asyncio
 
 class AnalysisOrchestrator:
@@ -106,7 +107,7 @@ class AnalysisOrchestrator:
         
         return {
             "case_id": case_id,
-            "analysis_timestamp": __import__('datetime').datetime.utcnow().isoformat(),
+            "analysis_timestamp": utc_now().isoformat(),
             "executive_summary": llm_report.get("summary", ""),
             "forensic_confidence_index": fci_result,
             "risk_assessment": {
