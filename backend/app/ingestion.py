@@ -7,6 +7,7 @@ from dateutil import parser as date_parser
 from sqlalchemy.orm import Session
 from .models import Evidence, Entity
 from .security import hash_string
+from .timeutil import utc_now
 
 class EvidenceIngestor:
     def __init__(self, db: Session):
@@ -22,16 +23,16 @@ class EvidenceIngestor:
             try:
                 return datetime.fromtimestamp(seconds)
             except (ValueError, OverflowError, OSError):
-                return datetime.utcnow()
+                return utc_now()
         try:
             return date_parser.parse(str(ts_value))
         except (ValueError, OverflowError, TypeError):
-            return datetime.utcnow()
+            return utc_now()
     
     def normalize_log_entry(self, entry: Dict[str, Any]) -> Dict[str, Any]:
         """Normalize a log entry to standard format."""
         normalized = {
-            "timestamp": self.parse_timestamp(entry.get("timestamp", entry.get("ts", entry.get("time", datetime.utcnow())))),
+            "timestamp": self.parse_timestamp(entry.get("timestamp", entry.get("ts", entry.get("time", utc_now())))),
             "user": str(entry.get("user", entry.get("username", entry.get("uid", "unknown")))).lower().strip(),
             "ip_address": str(entry.get("ip", entry.get("ip_address", entry.get("source_ip", "0.0.0.0")))).strip(),
             "device": str(entry.get("device", entry.get("hostname", entry.get("host", "unknown")))),

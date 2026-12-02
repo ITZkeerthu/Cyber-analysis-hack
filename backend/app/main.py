@@ -5,7 +5,6 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 import json
 import os
-from datetime import datetime
 
 from .database import get_db, init_db
 from .models import Case, Evidence, Report
@@ -24,6 +23,7 @@ from .llm_engine import LLMEngine
 from .fci_engine import FCIEngine
 from .orchestrator import AnalysisOrchestrator
 from .security import generate_case_id
+from .timeutil import utc_now
 
 app = FastAPI(
     title="Hybrid Offline Forensic Intelligence System",
@@ -62,8 +62,8 @@ async def create_case(
         title=title,
         description=description,
         status="open",
-        created_at=datetime.utcnow(),
-        updated_at=datetime.utcnow()
+        created_at=utc_now(),
+        updated_at=utc_now()
     )
     
     db.add(case)
@@ -349,7 +349,7 @@ async def health_check() -> dict:
     return {
         "status": "healthy",
         "service": "Hybrid Offline Forensic Intelligence System",
-        "timestamp": datetime.utcnow().isoformat()
+        "timestamp": utc_now().isoformat()
     }
 
 @app.get("/")

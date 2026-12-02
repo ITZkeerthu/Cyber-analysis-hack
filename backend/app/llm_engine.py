@@ -1,8 +1,8 @@
 import json
 import httpx
 from typing import Dict, Any, Optional
-from datetime import datetime
 from .config import OLLAMA_BASE_URL, LLM_MODEL
+from .timeutil import utc_now
 
 class LLMEngine:
     def __init__(self):
@@ -116,7 +116,7 @@ Provide only valid JSON output."""
             "risk_level": self._validate_risk_level(parsed.get("risk_level", "Medium")),
             "key_findings": parsed.get("key_findings", []),
             "recommendations": parsed.get("recommendations", []),
-            "generated_at": datetime.utcnow().isoformat()
+            "generated_at": utc_now().isoformat()
         }
     
     def _extract_from_text(self, text: str, data: Dict[str, Any]) -> Dict[str, Any]:
@@ -130,7 +130,7 @@ Provide only valid JSON output."""
             "risk_level": "Medium",
             "key_findings": [],
             "recommendations": ["Review flagged entities manually"],
-            "generated_at": datetime.utcnow().isoformat()
+            "generated_at": utc_now().isoformat()
         }
     
     def _fallback_report(self, data: Dict[str, Any]) -> Dict[str, Any]:
@@ -157,7 +157,7 @@ Provide only valid JSON output."""
             "risk_level": risk_level,
             "key_findings": findings,
             "recommendations": ["Review flagged entities", "Investigate anomalous users", "Check system logs"],
-            "generated_at": datetime.utcnow().isoformat(),
+            "generated_at": utc_now().isoformat(),
             "note": "LLM fallback report generated"
         }
     
