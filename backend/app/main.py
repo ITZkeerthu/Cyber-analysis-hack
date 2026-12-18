@@ -22,7 +22,8 @@ from .rag_engine import RAGEngine
 from .llm_engine import LLMEngine
 from .fci_engine import FCIEngine
 from .orchestrator import AnalysisOrchestrator
-from .security import generate_case_id
+from .security import generate_case_id, detect_upload_format
+from .config import MAX_UPLOAD_BYTES
 from .timeutil import utc_now
 
 app = FastAPI(
@@ -125,7 +126,14 @@ async def upload_evidence(
         raise HTTPException(status_code=404, detail="Case not found")
     
     # Read file content
-    content = await file.read()
+    # Read at most one byte over the limit so oversized uploads are rejected
+    # without loading them into memory in full.
+    content = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File too large (limit is {MAX_UPLOAD_BYTES} bytes)",
+        )
     try:
         content_str = content.decode('utf-8')
     except UnicodeDecodeError:
@@ -135,9 +143,10 @@ async def upload_evidence(
     ingestor = EvidenceIngestor(db)
     
     try:
-        if file.filename.endswith('.json'):
+        file_format = detect_upload_format(file.filename)
+        if file_format == "json":
             evidence = ingestor.ingest_json(case_id, content_str)
-        elif file.filename.endswith('.csv'):
+        elif file_format == "csv":
             evidence = ingestor.ingest_csv(case_id, content_str)
         else:
             # Try JSON first, then CSV

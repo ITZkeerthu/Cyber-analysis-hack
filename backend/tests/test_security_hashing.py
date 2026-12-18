@@ -44,3 +44,11 @@ def test_anonymize_ip():
     assert security.anonymize_ip("192.168.1.42") == "192.168.1.xxx"
     assert security.anonymize_ip("not-an-ip") == "not-an-ip"
     assert security.anonymize_ip("2001:db8:1:2:3:4:5:6").endswith("::xxxx")
+
+
+def test_detect_upload_format():
+    assert security.detect_upload_format("logs.json") == "json"
+    assert security.detect_upload_format("LOGS.CSV") == "csv"
+    assert security.detect_upload_format("notes.txt") == "unknown"
+    assert security.detect_upload_format(None) == "unknown"
+    assert security.detect_upload_format("") == "unknown"
