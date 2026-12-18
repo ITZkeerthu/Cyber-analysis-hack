@@ -44,3 +44,16 @@ def anonymize_ip(ip: str) -> str:
         parts[3] = 'xxx'
         return '.'.join(parts)
     return str(ipaddress.ip_network((addr, 48), strict=False)).split('/')[0] + '::xxxx'
+
+
+def detect_upload_format(filename) -> str:
+    """Guess an upload's format from its name: ``"json"``, ``"csv"`` or ``"unknown"``.
+
+    The check is case-insensitive (``LOGS.CSV``) and tolerates a missing name.
+    """
+    name = (filename or "").strip().lower()
+    if name.endswith(".json"):
+        return "json"
+    if name.endswith(".csv"):
+        return "csv"
+    return "unknown"
