@@ -5,6 +5,7 @@ import numpy as np
 from typing import List, Dict, Any, Optional
 from sentence_transformers import SentenceTransformer
 from pathlib import Path
+from .rag_query import build_case_query
 from .config import VECTOR_STORE_PATH, CASE_SUMMARIES_DIR, CYBER_LAW_DIR, EMBEDDING_MODEL
 
 class RAGEngine:
@@ -23,7 +24,7 @@ class RAGEngine:
         
         if os.path.exists(index_file) and os.path.exists(docs_file):
             self.index = faiss.read_index(index_file)
-            with open(docs_file, 'r') as f:
+            with open(docs_file, 'r', encoding='utf-8') as f:
                 self.documents = json.load(f)
         else:
             self.index = faiss.IndexFlatIP(self.dimension)  # Inner product for cosine similarity
@@ -37,7 +38,7 @@ class RAGEngine:
         # Load case summaries
         if CASE_SUMMARIES_DIR.exists():
             for file_path in CASE_SUMMARIES_DIR.glob("*.txt"):
-                with open(file_path, 'r') as f:
+                with open(file_path, 'r', encoding='utf-8', errors='replace') as f:
                     content = f.read()
                     all_docs.append({
                         "type": "case_summary",
@@ -48,7 +49,7 @@ class RAGEngine:
         # Load cyber law references
         if CYBER_LAW_DIR.exists():
             for file_path in CYBER_LAW_DIR.glob("*.txt"):
-                with open(file_path, 'r') as f:
+                with open(file_path, 'r', encoding='utf-8', errors='replace') as f:
                     content = f.read()
                     all_docs.append({
                         "type": "cyber_law",
@@ -121,13 +122,20 @@ class RAGEngine:
         """Save the FAISS index to disk."""
         os.makedirs(os.path.dirname(self.vector_store_path) or '.', exist_ok=True)
         faiss.write_index(self.index, f"{self.vector_store_path}.index")
-        with open(f"{self.vector_store_path}.json", 'w') as f:
+        with open(f"{self.vector_store_path}.json", 'w', encoding='utf-8') as f:
             json.dump(self.documents, f)
     
     def retrieve(self, query: str, top_k: int = 5) -> Dict[str, Any]:
         """Retrieve relevant documents for a query."""
+        empty = {"relevant_cases": [], "relevant_laws": [], "context": ""}
+        if not self.documents:
+            return empty
+
         query_embedding = self.model.encode(query)
-        query_embedding = query_embedding / np.linalg.norm(query_embedding)
+        norm = np.linalg.norm(query_embedding)
+        if norm == 0:
+            return empty
+        query_embedding = query_embedding / norm
         
         # Search
         scores, indices = self.index.search(
@@ -164,22 +172,4 @@ class RAGEngine:
     
     def retrieve_for_case(self, case_data: Dict[str, Any]) -> Dict[str, Any]:
         """Build retrieval query from case data."""
-        # Build query from suspicious entities and actions
-        query_parts = []
-        
-        if "flagged_entities" in case_data:
-            for entity in case_data["flagged_entities"]:
-                query_parts.append(f"{entity.get('type')}: {entity.get('value')}")
-        
-        if "triggered_rules" in case_data:
-            query_parts.extend(case_data["triggered_rules"])
-        
-        if "anomaly_scores" in case_data:
-            # Add anomalous users
-            for user, score in case_data["anomaly_scores"].items():
-                if score > 0.5:
-                    query_parts.append(f"user anomaly {user}")
-        
-        query = "; ".join(query_parts) if query_parts else "forensic incident investigation"
-        
-        return self.retrieve(query)
+        return self.retrieve(build_case_query(case_data))
