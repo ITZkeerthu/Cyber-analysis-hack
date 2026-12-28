@@ -39,10 +39,12 @@ class LLMEngine:
                     # Parse JSON output
                     try:
                         parsed = json.loads(generated_text)
+                    except (json.JSONDecodeError, TypeError):
+                        parsed = None
+                    if isinstance(parsed, dict):
                         return self._validate_and_format(parsed, analysis_data)
-                    except json.JSONDecodeError:
-                        # If JSON parsing fails, extract structured info
-                        return self._extract_from_text(generated_text, analysis_data)
+                    # Not a JSON object (invalid JSON, a list, a bare string...): extract what we can
+                    return self._extract_from_text(str(generated_text or ""), analysis_data)
                 else:
                     return self._fallback_report(analysis_data)
                     
@@ -164,7 +166,9 @@ Provide only valid JSON output."""
     def _validate_risk_level(self, risk: str) -> str:
         """Validate risk level value."""
         valid_levels = ["Low", "Medium", "High"]
-        risk = risk.capitalize()
+        if not isinstance(risk, str):
+            return "Medium"
+        risk = risk.strip().capitalize()
         return risk if risk in valid_levels else "Medium"
     
     async def check_ollama_health(self) -> bool:
@@ -173,5 +177,5 @@ Provide only valid JSON output."""
             async with httpx.AsyncClient(timeout=5.0) as client:
                 response = await client.get(f"{self.base_url}/api/tags")
                 return response.status_code == 200
-        except:
+        except Exception:
             return False
